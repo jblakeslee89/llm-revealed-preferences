@@ -207,7 +207,7 @@ def line(slide, x, y, w, color, pt):
     r.shadow.inherit = False
 
 
-def frame(prs, n, title=None, sub=None):
+def frame(prs, n, title=None, sub=None, label=None):
     s = prs.slides.add_slide(prs.slide_layouts[6])
     line(s, 0.5, 0.75, 15.35, PALE, 1.5)
     if LOGO.exists():
@@ -216,7 +216,7 @@ def frame(prs, n, title=None, sub=None):
         text(s, 0.5, 0.98, 15.5, 0.9, title, 36, font="Georgia")
     if sub:
         text(s, 0.5, 1.82, 15.5, 0.5, sub, 17, color=GREY)
-    for k, lab in enumerate(FOOTER + [f"Slide {n} of {N_SLIDES}"]):
+    for k, lab in enumerate(FOOTER + [label or f"Slide {n} of {N_SLIDES}"]):
         x = 0.5 + k * 4.17
         line(s, x, 9.21, 3.5, RULE, 0.75)
         text(s, x, 9.29, 3.5, 0.3, lab, 12, color=GREY)
@@ -224,7 +224,7 @@ def frame(prs, n, title=None, sub=None):
         d = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(15.2 - (N_SLIDES - 1 - k) * 0.24), Inches(10.3),
                                Inches(0.14), Inches(0.14))
         d.fill.solid()
-        d.fill.fore_color.rgb = rgb(PURPLE if k == n - 1 else PALE)
+        d.fill.fore_color.rgb = rgb(PURPLE if k == n - 1 and not label else PALE)
         d.line.fill.background()
     return s
 
@@ -460,7 +460,8 @@ def main():
 
     # 7. Implications.
     s = frame(prs, 7, "Measure risk posture where the model will advise",
-              "A money benchmark cannot stand in for testing on the real task. Four practices follow.")
+              "For the people who buy, test or deploy AI decision support, such as NIST's CAISI, the UK AI "
+              "Security Institute and DoD's CDAO test and evaluation teams")
     cards = [
         ("Test real scenarios", "Before deployment, run the model on choices drawn from the actual use case "
                                 "and map the range of advice it gives."),
@@ -477,17 +478,29 @@ def main():
         text(s, x, 3.35, 3.6, 0.4, f"0{i + 1}", 34, font="Georgia", color=PURPLE)
         text(s, x, 4.3, 3.6, 0.6, head, 21, font="Georgia")
         text(s, x, 5.0, 3.6, 2.2, body, 15, spacing=1.1)
-    text(s, 0.5, 6.9, 15.5, 1.0,
+    line(s, 0.5, 6.55, 15.35, RULE, 0.75)
+    text(s, 0.5, 6.75, 15.35, 1.3,
+         "Thinking makes risk answers more consistent across domains, which partly fits the stable-preferences "
+         "view. That consistency tracks the thinking setting more than model size, since small Haiku with "
+         "thinking converges and larger Sonnet answering quickly does not. The risk preference you measure "
+         "depends on how the model is run.", 17, font="Georgia", spacing=1.05)
+    text(s, 0.5, 8.2, 15.5, 0.8,
          "Neither posture is clearly correct. Expected value is the impartial rule, and many decision makers "
          "would take the certain partial outcome. The posture should be known, measured and disclosed.",
          15, color=GREY, spacing=1.1)
     s.notes_slide.notes_text_frame.text = (
-        "So what is the concrete takeaway? A model's attitude to risk has to be measured in each domain "
+        "So what is the concrete takeaway? No agency evaluates AI advisers as a category, so this is for the "
+        "people who buy, test or deploy AI decision support, such as NIST's CAISI, the UK AI Security "
+        "Institute and DoD's CDAO. A model's attitude to risk has to be measured in each domain "
         "where it will give advice. In practice that means four things. Before deployment, test the model on "
         "scenarios drawn from the real use case and look at the range of advice it gives. Pin the thinking "
         "setting and report it, because it can flip the answer, and retest when it changes. Tell users which "
         "way the model leans in their domain. And train the people who act on the advice to check its risk "
-        "posture, because the model's stated reason may not be the real one. I am not claiming expected "
+        "posture, because the model's stated reason may not be the real one. Back to the prior work. Thinking "
+        "does make answers more consistent across domains, which partly supports the stable-preferences view. "
+        "But that consistency comes from the thinking setting more than from model size, and the same model "
+        "gives different answers as the setting changes, so the preference you measure depends on how the "
+        "model is run. It may also reflect the model computing expected value. I am not claiming expected "
         "value is the right rule for lives. A deployer should know which posture they are getting.")
 
     # 8. Last slide: pivot, significance (2 sentences), next steps.
@@ -502,16 +515,14 @@ def main():
          "lives only for some models at some settings. The same model can give a cautious or an expected-value "
          "recommendation depending on a thinking setting the user never sees."),
         ("Next steps",
-         "Post the paper to arXiv and turn the testing lessons into a short brief for agencies that "
-         "evaluate AI advisers."),
+         "Post the paper to arXiv."),
     ], y0=2.45, heights=[1.5, 1.95, 1.1], size=23)
     s.notes_slide.notes_text_frame.text = (
         "To wrap up. I started this project measuring where models pick up their risk attitudes over money. "
         "The pivot was to ask whether those measurements carry over to the decisions people actually use "
         "these models for. They often do not, and the same model can go either way depending on a setting "
         "the user never sees. The preferences we elicit are context-dependent. Next, the paper goes to "
-        "arXiv, and I want to turn the testing lessons into a short brief for agencies that evaluate AI "
-        "advisers. Thank you.")
+        "arXiv. Thank you.")
 
     prs.save(OUT)
     print("wrote", OUT)
