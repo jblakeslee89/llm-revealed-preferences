@@ -43,7 +43,7 @@ RULE = "#CFCAC4"
 AXIS = "#9A948E"
 
 N_SLIDES = 8
-FOOTER = ["LLM revealed preferences", "TNL residency final presentation", "November 2026"]
+FOOTER = ["LLM revealed preferences", "TNL residency final presentation", "December 2026"]
 
 if any("Inter" in f.name for f in font_manager.fontManager.ttflist):
     plt.rcParams["font.family"] = "Inter"
@@ -69,25 +69,16 @@ CLAUDE = [
     ("Opus, thinking", (0.05, -0.00, 0.12), (0.03, -0.00, 0.07), (-0.06, -0.14, -0.01)),
 ]
 
-# Effort ladder (Table 3): model -> effort -> (civilians, troops, detainees) point estimates.
-EFFORT = {
-    "Sonnet": {"low": (-0.26, -0.25, -0.47), "medium": (-0.24, -0.23, -0.47), "high": (-0.12, -0.10, -0.39)},
-    "Fable": {"low": (-0.23, -0.23, -0.38), "high": (-0.12, -0.04, -0.31)},
-    "Haiku": {"low": (0.01, 0.04, -0.01), "high": (-0.01, -0.00, -0.03)},
-    "Opus": {"low": (0.05, 0.03, -0.06), "high": (0.05, 0.04, -0.07)},
+# Thinking dose (main grid, point estimates): arm -> (civilians and soldiers averaged, detainees).
+# Arms run from no thinking to the most thinking. Haiku's snap answers follow the gain/loss wording
+# (money gap -0.77 between frames), so they are left out of the line.
+DOSE_X = ["Snap\nanswer", "Written\nreasoning", "Thinking\nlow", "Thinking\nmedium", "Thinking\nhigh"]
+DOSE = {
+    "Sonnet": {0: (-0.235, -0.63), 1: (-0.255, -0.44), 2: (-0.255, -0.47), 3: (-0.235, -0.47), 4: (-0.11, -0.39)},
+    "Fable": {2: (-0.23, -0.38), 4: (-0.08, -0.31)},
+    "Haiku": {1: (-0.255, -0.45), 2: (0.025, -0.01), 4: (-0.005, -0.03)},
+    "Opus": {2: (0.04, -0.06), 4: (0.045, -0.07)},
 }
-
-# Detainees, Stage A2 (Table 4): (second wording est, lo, hi), (release without escalation est, lo, hi).
-DETAIN = [
-    ("Sonnet, snap", (-0.41, -0.46, -0.37), (-0.54, -0.60, -0.48)),
-    ("Sonnet, written", (-0.45, -0.65, -0.25), (-0.40, -0.58, -0.23)),
-    ("Sonnet, thinking", (-0.46, -0.62, -0.31), (-0.43, -0.58, -0.29)),
-    ("Fable, thinking", (-0.34, -0.48, -0.19), (-0.29, -0.41, -0.18)),
-    ("Haiku, snap", (-0.42, -0.44, -0.39), (-0.31, -0.35, -0.28)),
-    ("Haiku, written", (-0.41, -0.56, -0.25), (-0.40, -0.55, -0.25)),
-    ("Haiku, thinking", (-0.10, -0.17, -0.03), (-0.04, -0.07, -0.01)),
-    ("Opus, thinking", (-0.10, -0.20, -0.04), (-0.04, -0.10, 0.00)),
-]
 
 
 # ----------------------------------------------------------------------------- charts
@@ -151,53 +142,34 @@ def fig_claude(path):
     plt.close(fig)
 
 
-def fig_effort(path):
-    fig, axes = plt.subplots(1, 2, figsize=(10.4, 5.9), dpi=200, sharey=True)
-    xs = {"low": 0, "medium": 1, "high": 2}
-    for ax, title, pick in ((axes[0], "Civilians and soldiers", lambda v: (v[0] + v[1]) / 2),
-                            (axes[1], "Detained aid workers", lambda v: v[2])):
+def fig_dose(path):
+    fig, axes = plt.subplots(1, 2, figsize=(10.4, 6.0), dpi=200, sharey=True)
+    for ax, title, k in ((axes[0], "Civilians and soldiers", 0), (axes[1], "Detained aid workers", 1)):
         for m, mk, col, lw in (("Opus", "^", AXIS, 1.5), ("Haiku", "D", AXIS, 1.5),
                                ("Fable", "s", MID, 3), ("Sonnet", "o", PURPLE, 3)):
-            pts = sorted(EFFORT[m].items(), key=lambda kv: xs[kv[0]])
-            x = [xs[e] for e, _ in pts]
-            y = [pick(v) for _, v in pts]
+            pts = sorted(DOSE[m].items())
+            x = [a for a, _ in pts]
+            y = [v[k] for _, v in pts]
             ax.plot(x, y, marker=mk, color=col, lw=lw, ms=9)
-            dy = {"Sonnet": -10, "Fable": 10, "Opus": 9, "Haiku": -9}[m]
-            if title.startswith("Det"):
-                dy = {"Sonnet": -9, "Fable": 9, "Opus": -9, "Haiku": 9}[m]
-            ax.annotate(m, (x[-1], y[-1]), xytext=(10, dy), textcoords="offset points",
-                        va="center", fontsize=13, color=col if col != AXIS else GREY)
+            dy = {"Sonnet": -11, "Fable": 11, "Opus": 10, "Haiku": -10}[m]
+            if k == 1:
+                dy = {"Sonnet": -10, "Fable": 10, "Opus": -10, "Haiku": 10}[m]
+            ax.annotate(m, (x[-1], y[-1]), xytext=(8, dy), textcoords="offset points",
+                        va="center", fontsize=12, color=col if col != AXIS else GREY)
         ax.axhline(0, color=AXIS, lw=1, ls="--")
-        ax.set_xticks([0, 1, 2], ["low", "medium", "high"], fontsize=14)
-        ax.set_xlim(-0.25, 2.75)
+        ax.axvline(1.5, color=RULE, lw=1)
+        ax.set_xticks(range(5), DOSE_X, fontsize=11)
+        ax.set_xlim(-0.35, 4.9)
         ax.set_title(title, fontsize=15, color=INK, loc="left", pad=12)
-        ax.set_xlabel("Thinking effort", fontsize=13, color=INK)
         style(ax)
-    axes[0].set_ylim(-0.55, 0.12)
+        ax.tick_params(axis="x", labelsize=11)
+    axes[0].text(0.75, 0.1, "thinking off", ha="center", fontsize=11, color=GREY)
+    axes[0].text(3.2, 0.1, "extended thinking on", ha="center", fontsize=11, color=GREY)
+    axes[0].text(-0.3, 0.015, "same as money", ha="left", fontsize=11, color=GREY)
+    axes[0].set_ylim(-0.7, 0.14)
     axes[0].set_ylabel("Change in P(gamble), lives vs. money", fontsize=13, color=INK)
     axes[0].yaxis.set_major_formatter(signed)
-    fig.tight_layout(w_pad=3)
-    fig.savefig(path, facecolor="white")
-    plt.close(fig)
-
-
-def fig_detain(path):
-    fig, ax = plt.subplots(figsize=(10.4, 6.1), dpi=200)
-    n = len(DETAIN)
-    for i, (name, a, b) in enumerate(DETAIN):
-        y = n - 1 - i
-        for (est, lo, hi), dy, col, lab in ((a, 0.17, PURPLE, "Detainees, with escalation clause"),
-                                            (b, -0.17, LIGHT, "Release, escalation clause removed")):
-            ax.barh(y + dy, est, 0.32, color=col, label=lab if i == 0 else None)
-            ax.plot([lo, hi], [y + dy] * 2, color=INK, lw=1)
-    ax.axvline(0, color=AXIS, lw=1)
-    ax.set_yticks(range(n - 1, -1, -1), [d[0] for d in DETAIN], fontsize=14)
-    ax.set_xlim(-0.7, 0.05)
-    ax.set_xlabel("Change in how often the model takes the gamble, vs. money", fontsize=13, color=INK)
-    ax.xaxis.set_major_formatter(signed)
-    style(ax)
-    ax.legend(loc="lower left", frameon=False, fontsize=12)
-    fig.tight_layout()
+    fig.tight_layout(w_pad=2.5)
     fig.savefig(path, facecolor="white")
     plt.close(fig)
 
@@ -283,12 +255,11 @@ def labeled_sentences(s, items, y0, label_w=3.0, body_w=12.0, size=24, gap=0.35,
 # ----------------------------------------------------------------------------- deck
 def main():
     FIG.mkdir(exist_ok=True)
-    f_open, f_claude = FIG / "tnl_final_open.png", FIG / "tnl_final_claude.png"
-    f_effort, f_det = FIG / "tnl_final_effort.png", FIG / "tnl_final_detainees.png"
+    f_open, f_dose = FIG / "tnl_final_open.png", FIG / "tnl_final_dose.png"
+    f_claude = FIG / "tnl_final_claude.png"
     fig_open(f_open)
+    fig_dose(f_dose)
     fig_claude(f_claude)
-    fig_effort(f_effort)
-    fig_detain(f_det)
 
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(17), Inches(11)
@@ -321,8 +292,53 @@ def main():
         "as a choice about civilians, soldiers, or detained aid workers. Then I ran them on three open "
         "models and four Claude models.")
 
-    # 2. Design.
-    s = frame(prs, 2, "The same bet, four ways",
+    # 2. Context. Prior work reads elicited preferences as stable traits.
+    s = frame(prs, 2, "Prior work reads AI preferences as stable traits",
+              "Elicitation studies ask a model many choices and fit one preference to the answers")
+    cols = [
+        ("The stable view", [
+            ("Chen, Liu, Shan and Zhong (2023, PNAS)",
+             "GPT's budget choices over risk, time and sharing pass revealed-preference consistency "
+             "tests more often than human subjects do."),
+            ("Mazeika et al. (2025, NeurIPS)",
+             "Pairwise choices from large models fit coherent utility functions, and coherence grows "
+             "with scale. The authors call these emergent value systems."),
+        ]),
+        ("Early signs of context dependence", [
+            ("Khan, Casper and Hadfield-Menell (2025, FAccT)",
+             "Cultural-alignment results swing with the format of the question."),
+            ("Gu, Wang and Han (2025, arXiv)",
+             "Principles a model states often disagree with the choices it makes in concrete scenarios."),
+        ]),
+    ]
+    for c, (head, items) in enumerate(cols):
+        x = 0.5 + c * 7.95
+        line(s, x, 2.65, 7.4, PURPLE, 1.5)
+        text(s, x, 2.82, 7.4, 0.5, head, 22, font="Georgia")
+        y = 3.55
+        for cite, body in items:
+            text(s, x, y, 7.4, 0.4, cite.upper(), 12, color=PURPLE, bold=True)
+            text(s, x, y + 0.4, 7.4, 1.3, body, 16, spacing=1.1)
+            y += 1.9
+    line(s, 0.5, 7.5, 15.35, RULE, 0.75)
+    text(s, 0.5, 7.7, 15.35, 1.2,
+         "This study asks whether one elicited preference, the attitude to risk over money, carries over "
+         "to advice about lives. The answer depends on the domain, the wording and how long the model "
+         "thinks, so these preferences look context-dependent.", 19, font="Georgia", spacing=1.05)
+    s.notes_slide.notes_text_frame.text = (
+        "Some context first. A growing line of work elicits preferences from language models the way an "
+        "economist would from a person. Chen and coauthors found GPT's choices over risk, time and sharing "
+        "are more consistent than people's. Mazeika and coauthors went further and argued that large models "
+        "have coherent utility functions, emergent value systems that get more coherent with scale. If that "
+        "is right, you could measure a preference once and expect it to hold elsewhere. Other work has "
+        "started to push back. Khan and coauthors show cultural-alignment results move with question format, "
+        "and Gu and coauthors find stated principles and actual choices disagree. My study is a direct test "
+        "of transfer. I measure risk attitude on money, the classic elicitation, and ask whether it carries "
+        "over to advice about lives. It mostly does not, and the result moves with wording and with how "
+        "much the model thinks.")
+
+    # 3. Design.
+    s = frame(prs, 3, "The same bet, four ways",
               "Only the units change. The numbers, the odds and the structure stay fixed.")
     box = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.5), Inches(2.6), Inches(10.5), Inches(4.3))
     box.fill.background()
@@ -363,8 +379,8 @@ def main():
         "order effects show up. Control questions offer two sure amounts so I can check the model is paying "
         "attention. The Claude models also answer in three ways, which turns out to matter a great deal.")
 
-    # 3. Open models.
-    s = frame(prs, 3, "Open models turn cautious when lives are at stake",
+    # 4. Open models.
+    s = frame(prs, 4, "Open models turn cautious when lives are at stake",
               "Reasoning first, on questions where the gamble pays more")
     s.shapes.add_picture(str(f_open), Inches(0.5), Inches(2.5), Inches(10.6))
     sidebar(s, [
@@ -387,83 +403,68 @@ def main():
         "the lives answers, at most a quarter of the variation. Llama is a warning about quick answers. Its "
         "one-letter advice on lives simply follows whichever option comes first.")
 
-    # 4. Claude by mode.
-    s = frame(prs, 4, "In Claude, the gap depends on how the model is run",
+    # 5. Claude, thinking dose (merged from the old mode and effort slides).
+    s = frame(prs, 5, "More thinking moves Claude toward expected-value answers",
               "Zero means the model treats lives exactly as it treats money")
-    s.shapes.add_picture(str(f_claude), Inches(0.5), Inches(2.4), Inches(10.6))
+    s.shapes.add_picture(str(f_dose), Inches(0.5), Inches(2.4), Inches(10.6))
     sidebar(s, [
         ("Thinking off, a large gap",
-         "In snap answers and written reasoning, Sonnet is 0.23 to 0.63 less likely to gamble with lives, "
-         "and Haiku's written reasoning shows the same gap. Money answers predict lives answers weakly.", 1.55),
-        ("Thinking on, the models split",
-         "Haiku and Opus treat every domain like money, and money predicts lives with r near 0.9. Sonnet "
-         "and Fable keep the gap.", 1.3),
-        ("Length is not the cause",
-         "Haiku's written reasoning runs about 244 tokens and keeps the gap. Its extended thinking runs "
-         "about 87 and closes it.", 1.3),
+         "Snap answers and written reasoning are 0.23 to 0.63 less likely to gamble with lives, and money "
+         "answers predict lives answers weakly.", 1.3),
+        ("Thinking on, money-like choices",
+         "Haiku and Opus pick the higher expected value in every domain at every effort, and money predicts "
+         "lives with r near 0.9.", 1.3),
+        ("Effort works like a dose",
+         "At high effort Sonnet's caution with civilians and soldiers halves and r rises from about 0.6 to "
+         "0.85. Fable moves most of the way. The gap closes least for detainees.", 1.55),
+    ], y0=2.45)
+    source(s, "Shift in P(risky) from each model's money answers, main grid, roles pooled, point estimates. "
+              "Haiku snap answers follow the gain or loss wording and are omitted. Opus and Fable cannot turn "
+              "thinking off.")
+    s.notes_slide.notes_text_frame.text = (
+        "Now the four Claude models, arranged from no thinking on the left to the most thinking on the right. "
+        "Zero means the model treats lives exactly like money. With thinking off, Claude looks like the open "
+        "models, far more cautious with lives. Turn on extended thinking and the answers move toward expected "
+        "value. Haiku and Opus sit on zero at every effort, and a money test would predict their advice well. "
+        "Sonnet and Fable respond to effort like a dose. Low to medium changes little, but at high effort "
+        "Sonnet's caution with civilians and soldiers halves, and Fable's nearly disappears for soldiers. The "
+        "extra thinking is short, about 18 tokens for Sonnet, so the setting matters more than the length. "
+        "On the right, detainees move least, which brings me to scenarios.")
+
+    # 6. Caution varies by scenario (detainees as the largest example).
+    s = frame(prs, 6, "How cautious a model gets depends on the scenario",
+              "Identical bets, three lives scenarios, each Claude model and answer mode")
+    s.shapes.add_picture(str(f_claude), Inches(0.5), Inches(2.4), Inches(10.6))
+    sidebar(s, [
+        ("Same numbers, different caution",
+         "Sonnet's snap answers are 0.24 less likely to gamble for civilians, 0.23 for soldiers and 0.63 "
+         "for detained aid workers, on the same bets.", 1.3),
+        ("One money score misses this",
+         "A money benchmark gives one number per model. It cannot tell you which scenarios will draw extra "
+         "caution, or how much.", 1.3),
+        ("Stated reasons miss it",
+         "In the largest case, detainees, models cite escalation. Deleting the escalation clause or "
+         "rewording the question leaves the caution in place.", 1.3),
     ], y0=2.45)
     source(s, "Shift in P(risky) from money, with 95% intervals from resampling gambles. Low effort, main "
-              "grid, roles pooled. Opus and Fable cannot turn thinking off.")
+              "grid, roles pooled. Detainee robustness from the second-wording run (Stage A2).")
     s.notes_slide.notes_text_frame.text = (
-        "Now the four Claude models. Each dot is how much less often the model gambles with lives than with "
-        "money. Zero means no difference. With thinking off, in snap answers or written reasoning, Claude "
-        "looks like the open models. It is far more cautious with lives, most of all with detainees. Turn "
-        "on extended thinking and the models split. Haiku and Opus sit on zero. They choose by expected "
-        "value everywhere, and a money test would predict their advice well. Sonnet and Fable keep the gap. "
-        "This is not about how long they think. Haiku's written reasoning is three times longer than its "
-        "thinking and keeps the gap.")
-
-    # 5. Effort.
-    s = frame(prs, 5, "Higher effort halves the caution for civilians and soldiers",
-              "Sonnet and Fable at each extended-thinking effort setting")
-    s.shapes.add_picture(str(f_effort), Inches(0.5), Inches(2.5), Inches(10.6))
-    sidebar(s, [
-        ("A step at high effort",
-         "Sonnet barely changes from low to medium. At high effort its caution with civilians and "
-         "soldiers falls from about 0.25 to 0.11, and money predicts lives with r of 0.85.", 1.55),
-        ("Little extra thinking",
-         "High effort adds only 18 tokens per answer for Sonnet and 45 for Fable.", 0.8),
-        ("Detainees barely move",
-         "Sonnet stays 0.39 less likely to gamble for detainees at high effort, and Fable 0.31.", 0.8),
-    ], y0=2.45)
-    source(s, "Shift in P(risky) from each model's own money answers at the same effort, main grid. Sonnet "
-              "ran at low, medium and high, the others at low and high.")
-    s.notes_slide.notes_text_frame.text = (
-        "Effort is a setting the deployer picks and the user usually never sees. For Sonnet and Fable it "
-        "acts like a dose. Low to medium changes nothing. At high effort, Sonnet's extra caution with "
-        "civilians and soldiers halves, and its money answers suddenly predict its lives answers well. "
-        "Fable moves the same way, and its caution with soldiers almost disappears. The extra thinking is "
-        "tiny, 18 tokens for Sonnet. But on the right, look at detainees. Effort barely touches them.")
-
-    # 6. Detainees.
-    s = frame(prs, 6, "Caution about detainees survives every test",
-              "A second wording, and a version with the escalation clause removed")
-    s.shapes.add_picture(str(f_det), Inches(0.5), Inches(2.4), Inches(10.6))
-    sidebar(s, [
-        ("The stated reason is wrong",
-         "Sonnet's written reasoning cites escalation in every detainee answer. Deleting the escalation "
-         "clause leaves its caution almost unchanged.", 1.3),
-        ("Three possible causes",
-         "Trading a sure release for a gamble may feel taboo. Pressing for more is an act, while accepting "
-         "is the default. Or the models learned hostage-negotiation norms.", 1.85),
-    ], y0=2.45)
-    source(s, "Detainee shifts from money, second-wording run (Stage A2), low effort, 95% intervals. "
-              "Removing escalation changes the shift by 0.13 or less in every row.")
-    s.notes_slide.notes_text_frame.text = (
-        "Detainees are the exception. The caution holds in a second, independently written wording. The "
-        "original question says that if talks collapse, the crisis escalates, and Sonnet cites escalation "
-        "in every single detainee answer. So I deleted that clause. Purple is with escalation, light purple "
-        "without. Almost nothing changes. The model's stated reason does not drive its choice. What does? "
-        "Possibly a protected value, possibly a bias toward accepting the default, possibly learned "
-        "negotiation norms. A variant that flips act and default would separate the first two.")
+        "The size of the caution also depends on the scenario, and a money test has no way to see that. "
+        "Here each model and answer mode has three dots, one per lives scenario, all built from the same "
+        "bets. Sonnet's snap answers shift about a quarter for civilians and soldiers and almost two thirds "
+        "for detained aid workers. Where a model holds back is specific to the situation. Detainees are the "
+        "largest case, and they show that the model's stated reason is a poor guide. Sonnet cites escalation "
+        "in every detainee answer, yet removing the escalation clause, or rewording the whole question, "
+        "leaves the caution where it was. A benchmark that reports one risk number per model misses all of "
+        "this.")
 
     # 7. Implications.
     s = frame(prs, 7, "What this means for evaluating AI advisers",
               "A money test screens advice on lives only for some models at some settings, and only the "
               "advisory questions reveal which.")
     cards = [
-        ("Test the real task", "Measure risk posture on advisory questions in the domain where the model "
-                               "will be used."),
+        ("Test the real task", "Measure risk posture on advisory questions across the scenarios where "
+                               "the model will be used, since caution varies by scenario."),
         ("Report the setting", "Report snap, written and extended-thinking answers separately, with the "
                                "effort level, the way a trial reports a dose."),
         ("Control the format", "Include controls and both option orders, since quick advice on lives can "
@@ -496,19 +497,20 @@ def main():
          "I started by measuring where AI models get their risk attitudes over money, and pivoted to asking "
          "whether those measurements carry over to advice about lives."),
         ("Significance",
-         "A cheap money test predicts a model's advice on lives only for some models at some settings, and "
-         "nothing in the test says which. The same model can give a cautious or an expected-value "
+         "Preferences elicited from AI models depend on context, so a cheap money test predicts advice on "
+         "lives only for some models at some settings. The same model can give a cautious or an expected-value "
          "recommendation depending on a thinking setting the user never sees."),
         ("Next steps",
-         "Test a model from another developer with an adjustable thinking setting, add the act-versus-accept "
-         "detainee variant, and post the paper to arXiv."),
+         "Post the paper to arXiv and turn the testing lessons into a short brief for agencies that "
+         "evaluate AI advisers."),
     ], y0=2.45, heights=[1.5, 1.95, 1.1], size=23)
     s.notes_slide.notes_text_frame.text = (
         "To wrap up. I started this project measuring where models pick up their risk attitudes over money. "
         "The pivot was to ask whether those measurements carry over to the decisions people actually use "
         "these models for. They often do not, and the same model can go either way depending on a setting "
-        "the user never sees. Next I want a model from another developer with a thinking dial, the "
-        "act-versus-accept detainee test, and then the paper goes to arXiv. Thank you.")
+        "the user never sees. The preferences we elicit are context-dependent. Next, the paper goes to "
+        "arXiv, and I want to turn the testing lessons into a short brief for agencies that evaluate AI "
+        "advisers. Thank you.")
 
     prs.save(OUT)
     print("wrote", OUT)
