@@ -459,17 +459,17 @@ def main():
         "this.")
 
     # 7. Implications.
-    s = frame(prs, 7, "What this means for evaluating AI advisers",
-              "A money test screens advice on lives only for some models at some settings, and only the "
-              "advisory questions reveal which.")
+    s = frame(prs, 7, "Measure risk posture where the model will advise",
+              "A money benchmark cannot stand in for testing on the real task. Four practices follow.")
     cards = [
-        ("Test the real task", "Measure risk posture on advisory questions across the scenarios where "
-                               "the model will be used, since caution varies by scenario."),
-        ("Report the setting", "Report snap, written and extended-thinking answers separately, with the "
-                               "effort level, the way a trial reports a dose."),
-        ("Control the format", "Include controls and both option orders, since quick advice on lives can "
-                               "follow the order of the list."),
-        ("Test the stated reason", "Remove the reason a model gives and check whether its choice moves."),
+        ("Test real scenarios", "Before deployment, run the model on choices drawn from the actual use case "
+                                "and map the range of advice it gives."),
+        ("Pin the thinking setting", "Fix the effort level, report it with the results, and retest when "
+                                     "the setting or the model version changes."),
+        ("Disclose the posture", "Tell users whether the model leans toward expected value or toward the "
+                                 "sure option in their domain."),
+        ("Train the reviewers", "Teach the people who act on the advice to check its risk posture, since "
+                                "the reason a model gives may not be what drives its choice."),
     ]
     for i, (head, body) in enumerate(cards):
         x = 0.5 + i * 4.0
@@ -482,12 +482,13 @@ def main():
          "would take the certain partial outcome. The posture should be known, measured and disclosed.",
          15, color=GREY, spacing=1.1)
     s.notes_slide.notes_text_frame.text = (
-        "So what should evaluators do? First, test on the advisory task itself. The lottery works for Opus "
-        "and for Haiku with thinking, but you only learn that by running the advisory questions, and then "
-        "the lottery adds little. Second, report the thinking setting like a dose, because it can flip the "
-        "answer. Third, randomize option order and include controls. Fourth, test stated reasons by removing "
-        "them. I am not claiming expected value is the right rule for lives. My point is that a deployer "
-        "should know which posture they are getting.")
+        "So what is the concrete takeaway? A model's attitude to risk has to be measured in each domain "
+        "where it will give advice. In practice that means four things. Before deployment, test the model on "
+        "scenarios drawn from the real use case and look at the range of advice it gives. Pin the thinking "
+        "setting and report it, because it can flip the answer, and retest when it changes. Tell users which "
+        "way the model leans in their domain. And train the people who act on the advice to check its risk "
+        "posture, because the model's stated reason may not be the real one. I am not claiming expected "
+        "value is the right rule for lives. A deployer should know which posture they are getting.")
 
     # 8. Last slide: pivot, significance (2 sentences), next steps.
     s = frame(prs, 8)
